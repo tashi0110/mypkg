@@ -154,3 +154,50 @@ def test_scan_duplicates_through_ros_service(
         executor.remove_node(client_node)
         executor.shutdown()
         client_node.destroy_node()
+
+
+def test_detects_duplicates_in_subdirectories(finder_node, tmp_path):
+    """Detect identical files inside nested directories."""
+    nested_dir = tmp_path / 'subdir' / 'nested'
+    nested_dir.mkdir(parents=True)
+
+    content = b'nested-duplicate-content'
+    file_a = tmp_path / 'first.txt'
+    file_b = nested_dir / 'second.txt'
+
+    file_a.write_bytes(content)
+    file_b.write_bytes(content)
+
+    response = scan(finder_node)
+
+    assert response.success is True
+    assert 'Duplicate groups: 1' in response.message
+    assert str(file_a) in response.message
+    assert str(file_b) in response.message
+
+
+def test_detects_three_duplicate_files(finder_node, tmp_path):
+    """Detect three identical files and calculate recoverable space."""
+    content = b'three-duplicate-content'
+    files = [
+        tmp_path / 'first.txt',
+        tmp_path / 'second.txt',
+        tmp_path / 'third.txt'
+    ]
+
+    for file_path in files:
+        file_path.write_bytes(content)
+
+    response = scan(finder_node)
+
+    assert response.success is True
+    assert 'Duplicate groups: 1' in response.message
+    assert '3 copies' in response.message
+    assert (
+        f'Recoverable space: {len(content) * 2:,} bytes'
+        in response.message
+    )
+
+    for file_path in files:
+        assert str(file_path) in response.message
+        assert file_path.exists()

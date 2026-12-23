@@ -15,7 +15,7 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='tsubasa',
+    maintainer='Tsubasa Tashiro',
     maintainer_email='s25c1062yt@chibatech.ac.jp',
     description='A ROS 2 package for detecting duplicate files',
     license='BSD-3-Clause',
