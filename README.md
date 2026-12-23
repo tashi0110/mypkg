@@ -91,6 +91,7 @@ $ ros2 service call /scan_duplicates std_srvs/srv/Trigger "{}"
 ```bash
 $ ros2 param set /duplicate_finder target_directory $HOME/duplicate_empty
 ```
+
 ## 出力内容
 
 検索結果には次の情報が含まれます。
