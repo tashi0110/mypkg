@@ -35,6 +35,7 @@
 from duplicate_finder.duplicate_finder_node import DuplicateFinderNode
 import pytest
 import rclpy
+from rclpy.executors import SingleThreadedExecutor
 from rclpy.parameter import Parameter
 from std_srvs.srv import Trigger
 
@@ -115,3 +116,41 @@ def test_rejects_nonexistent_directory(finder_node, tmp_path):
 
     assert response.success is False
     assert f'Invalid directory: {missing_dir}' in response.message
+
+
+def test_scan_duplicates_through_ros_service(
+    finder_node, tmp_path
+):
+    """Detect duplicate files through the ROS 2 service interface."""
+    content = b'service-duplicate-content'
+    file_a = tmp_path / 'service_first.txt'
+    file_b = tmp_path / 'service_second.txt'
+    file_a.write_bytes(content)
+    file_b.write_bytes(content)
+
+    client_node = rclpy.create_node('duplicate_finder_test_client')
+    executor = SingleThreadedExecutor()
+    executor.add_node(finder_node)
+    executor.add_node(client_node)
+
+    try:
+        client = client_node.create_client(Trigger, '/scan_duplicates')
+        assert client.wait_for_service(timeout_sec=5.0)
+
+        future = client.call_async(Trigger.Request())
+        executor.spin_until_future_complete(future, timeout_sec=5.0)
+
+        assert future.done()
+        response = future.result()
+        assert response is not None
+        assert response.success is True
+        assert 'Duplicate groups: 1' in response.message
+        assert str(file_a) in response.message
+        assert str(file_b) in response.message
+        assert file_a.exists()
+        assert file_b.exists()
+    finally:
+        executor.remove_node(finder_node)
+        executor.remove_node(client_node)
+        executor.shutdown()
+        client_node.destroy_node()
