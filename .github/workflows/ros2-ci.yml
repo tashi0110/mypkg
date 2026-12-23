@@ -9,7 +9,7 @@ jobs:
       image: rostooling/setup-ros-docker:ubuntu-noble-latest
     steps:
       - name: Build and test duplicate_finder
-        uses: ros-tooling/action-ros-ci@v0.4.8
+        uses: ros-tooling/action-ros-ci@0.4.8
         with:
           package-name: duplicate_finder
           target-ros2-distro: jazzy
