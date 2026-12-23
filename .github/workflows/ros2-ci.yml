@@ -1,0 +1,15 @@
+name: ROS 2 CI
+
+on: [push, pull_request]
+
+jobs:
+  build_and_test:
+    runs-on: ubuntu-latest
+    container:
+      image: rostooling/setup-ros-docker:ubuntu-noble-latest
+    steps:
+      - name: Build and test duplicate_finder
+        uses: ros-tooling/action-ros-ci@v0.4.8
+        with:
+          package-name: duplicate_finder
+          target-ros2-distro: jazzy
